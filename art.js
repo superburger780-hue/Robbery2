@@ -41,9 +41,9 @@ window.GameArt = (function () {
         const c = document.createElement('canvas');
         c.width = 128; c.height = 128;
         const g = c.getContext('2d');
-        g.fillStyle = '#1f1f1f'; g.fillRect(0, 0, 128, 128);
-        for (let y = 0; y < 128; y += 16) inkLine(g, 0, y, 128, y, 2, '#444');
-        for (let x = 0; x < 128; x += 32) inkLine(g, x, 0, x, 128, 2, '#444');
+        g.fillStyle = '#262626'; g.fillRect(0, 0, 128, 128);
+        for (let y = 0; y < 128; y += 16) inkLine(g, 0, y, 128, y, 2, '#555');
+        for (let x = 0; x < 128; x += 32) inkLine(g, x, 0, x, 128, 2, '#555');
         TEX[key] = c;
         return c;
     }
@@ -120,7 +120,6 @@ window.GameArt = (function () {
             return;
         }
 
-        // Резервная отрисовка, если картинка ещё грузится
         const cw = sz * 0.48 * sc, ch = sz * 0.70 * sc;
         ctx.save();
         ctx.translate(sx, sy + b);
@@ -225,7 +224,7 @@ window.GameArt = (function () {
 
     function drawHeroHands(ctx, W, H, p) {
         if (p.shootT > lastShootT && p.wpn !== 'bat') {
-            const isLeftHold = (p.wpn === 'ak47');
+            const isLeftHold = (p.wpn === 'ak47' || p.wpn === 'deagle');
             shells.push({ x: isLeftHold ? W * 0.45 : W * 0.68, y: isLeftHold ? H * 0.65 : H * 0.70, vx: 4 + Math.random() * 4, vy: -11, rot: 1, vrot: 0.3, life: 24 });
             smokePuffs.push({ x: isLeftHold ? W * 0.62 : W * 0.56, y: isLeftHold ? H * 0.44 : H * 0.56, vx: 0, vy: -2.5, r: 14, life: 16 });
         }
@@ -267,10 +266,16 @@ window.GameArt = (function () {
             const maxCd = p.wpn === 'sniper' ? 32 : (p.wpn === 'rifle' ? 26 : 18);
             const shot = p.shootT > 0 ? Math.pow(Math.sin((p.shootT / maxCd) * Math.PI), 0.7) : 0;
             const size = H * 0.78;
+            const isLeftSide = (p.wpn === 'deagle');
             ctx.save();
-            ctx.translate(W * 0.68 + bx + shot * 24, H + 54 + by + shot * 28 + rel * 90);
-            ctx.rotate(shot * 0.22 - rel * 0.42);
-            if (p.shootT > maxCd - 6) drawMuzzleFlash(ctx, -size * 0.28, -size * 0.78, 1.1, p.shootT * 0.4);
+            ctx.translate(
+                (isLeftSide ? W * 0.34 : W * 0.68) + bx + (isLeftSide ? -shot * 20 : shot * 24),
+                H + 54 + by + shot * 28 + rel * 90
+            );
+            ctx.rotate(isLeftSide ? (-shot * 0.20 + rel * 0.42) : (shot * 0.22 - rel * 0.42));
+            if (p.shootT > maxCd - 6) {
+                drawMuzzleFlash(ctx, isLeftSide ? size * 0.28 : -size * 0.28, -size * 0.78, 1.1, p.shootT * 0.4);
+            }
             if (spr) ctx.drawImage(spr, -size * 0.5, -size * 0.96, size, size);
             ctx.restore();
         }
