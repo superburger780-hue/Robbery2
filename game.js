@@ -71,6 +71,17 @@ window.addEventListener('DOMContentLoaded', () => {
     const formatTime = sec => { const s = Math.max(0, Math.ceil(sec)); return Math.floor(s / 60) + ':' + (s % 60 < 10 ? '0' : '') + (s % 60); };
     function addShake(time, power) { shakeT = Math.max(shakeT, time); shakePow = Math.max(shakePow, power); }
 
+    function bindTap(id, fn) {
+        const el = $(id);
+        if (!el) return;
+        el.onclick = fn;
+        el.addEventListener('touchstart', e => {
+            e.preventDefault();
+            e.stopPropagation();
+            fn();
+        }, { passive: false });
+    }
+
     function showDialogue(speaker, text, duration) {
         if (!$('dialogue-banner')) return;
         $('dlg-speaker').textContent = speaker;
@@ -100,7 +111,10 @@ window.addEventListener('DOMContentLoaded', () => {
     }
 
     function updateMenu() {
-        if (CHAPTERS.length === 0) return;
+        if (CHAPTERS.length === 0) {
+            if ($('save-status')) $('save-status').textContent = 'ОШИБКА: ФАЙЛ data.js НЕ ЗАГРУЖЕН!';
+            return;
+        }
         const s = load();
         if (s) {
             syncLoadedState(s);
@@ -127,18 +141,19 @@ window.addEventListener('DOMContentLoaded', () => {
     }
 
     function openShop() {
+        if (!Arsenal) return toast('ОШИБКА: shop.js не загружен!');
         prevGameState = gameState; gameState = 'SHOP'; fireHold = false;
         Arsenal.renderShop({ p, $, playSound, save, updateMenu });
         if ($('shop-modal')) $('shop-modal').classList.remove('hidden');
     }
 
-    if ($('btn-shop')) $('btn-shop').onclick = openShop;
-    if ($('btn-menu-shop')) $('btn-menu-shop').onclick = openShop;
-    if ($('btn-scene-shop')) $('btn-scene-shop').onclick = openShop;
-    if ($('btn-close-shop')) $('btn-close-shop').onclick = () => {
+    bindTap('btn-shop', openShop);
+    bindTap('btn-menu-shop', openShop);
+    bindTap('btn-scene-shop', openShop);
+    bindTap('btn-close-shop', () => {
         if ($('shop-modal')) $('shop-modal').classList.add('hidden');
         gameState = prevGameState; lastSecondTick = performance.now();
-    };
+    });
 
     function showScene(tag, title, spk, txt, btn, cb) {
         gameState = 'SCENE'; hideScreens();
@@ -185,7 +200,7 @@ window.addEventListener('DOMContentLoaded', () => {
     function launch() {
         if (typeTimer) clearInterval(typeTimer);
         const c = CHAPTERS.at(chIdx);
-        if (!c) return;
+        if (!c) return toast('ОШИБКА: нет данных главы!');
         map = c.rawMap.map(r => r.split('').map(ch => ch === 'A' ? 10 : (ch === 'W' ? 11 : (ch === 'E' ? 12 : Number(ch)))));
         hasKeycard = false; safeSolved = false; activeSafeCoords = null; switchesTotal = 0; switchesActivated = 0;
         map.forEach(row => row.forEach(cell => { if (cell === 8) switchesTotal++; }));
@@ -252,17 +267,21 @@ window.addEventListener('DOMContentLoaded', () => {
     }
     $('btn-chapters').onclick = () => { hideScreens(); renderChaptersGrid(); $('screen-chapters').classList.remove('hidden'); };
     if ($('btn-unlock-all')) $('btn-unlock-all').onclick = () => { unlocked = CHAPTERS.length - 1; save(); renderChaptersGrid(); playSound('pickup'); };
-    $('btn-journal').onclick = () => {
+
+    bindTap('btn-journal', () => {
         gameState = 'JOURNAL'; hideScreens();
         $('clues-list').innerHTML = clues.length ? clues.map(c => '<p>• ' + c + '</p>').join('') : '<p>Улики пока не найдены!</p>';
         $('screen-journal').classList.remove('hidden');
-    };
-    $('btn-close-journal').onclick = () => { hideScreens(); $('mobile-controls').classList.remove('hidden'); $('hud-top').classList.remove('hidden'); gameState = 'PLAYING'; lastSecondTick = performance.now(); };
+    });
+    bindTap('btn-close-journal', () => { hideScreens(); $('mobile-controls').classList.remove('hidden'); $('hud-top').classList.remove('hidden'); gameState = 'PLAYING'; lastSecondTick = performance.now(); });
     $('btn-retry').onclick = () => {
         const s = load(); p.hp = s ? Math.max(85, s.hp) : 100; p.stamina = 100; p.ammo = s ? Math.max(48, s.am) : 48;
-        Object.keys(Arsenal.WPN_STATS).forEach(k => p.mags[k] = Arsenal.WPN_STATS[k].max); launch();
+        if (Arsenal) Object.keys(Arsenal.WPN_STATS).forEach(k => p.mags[k] = Arsenal.WPN_STATS[k].max);
+        launch();
     };
-    $('btn-back-menu').onclick = openMenu; $('btn-menu').onclick = openMenu; $('btn-end-menu').onclick = openMenu;
+    bindTap('btn-back-menu', openMenu);
+    bindTap('btn-menu', openMenu);
+    bindTap('btn-end-menu', openMenu);
     $('btn-scene-next').onclick = () => { if (soundEnabled && bgMusic && bgMusic.paused) bgMusic.play().catch(() => {}); if (sceneCb) sceneCb(); };
     $('btn-sound').onclick = e => {
         soundEnabled = !soundEnabled;
@@ -275,10 +294,10 @@ window.addEventListener('DOMContentLoaded', () => {
         keys[e.code] = true;
         if (gameState !== 'PLAYING') return;
         if (e.code === 'Space') shoot();
-        if (e.code === 'KeyR') Arsenal.reload(p, playSound, toast);
-        if (e.code === 'KeyQ') Arsenal.switchWpn(p, playSound, toast);
-        if (e.code === 'KeyG') Arsenal.throwGrenade(p, activeGrenades, toast);
-        if (e.code === 'KeyT') Arsenal.cycleGrenade(p, toast);
+        if (e.code === 'KeyR' && Arsenal) Arsenal.reload(p, playSound, toast);
+        if (e.code === 'KeyQ' && Arsenal) Arsenal.switchWpn(p, playSound, toast);
+        if (e.code === 'KeyG' && Arsenal) Arsenal.throwGrenade(p, activeGrenades, toast);
+        if (e.code === 'KeyT' && Arsenal) Arsenal.cycleGrenade(p, toast);
         if (e.code === 'KeyB') openShop();
         if (e.code === 'KeyE' || e.code === 'KeyF') kick();
         if (e.code === 'KeyV' || e.code === 'KeyC') punch();
@@ -309,9 +328,9 @@ window.addEventListener('DOMContentLoaded', () => {
     $('right-look-zone').addEventListener('touchend', endLook); $('right-look-zone').addEventListener('touchcancel', endLook);
     $('btn-shoot').addEventListener('touchstart', e => { e.preventDefault(); fireHold = true; if (gameState === 'PLAYING') shoot(); });
     $('btn-shoot').addEventListener('touchend', e => { e.preventDefault(); fireHold = false; });
-    $('btn-reload').addEventListener('touchstart', e => { e.preventDefault(); if (gameState === 'PLAYING') Arsenal.reload(p, playSound, toast); });
-    $('btn-switch').addEventListener('touchstart', e => { e.preventDefault(); if (gameState === 'PLAYING') Arsenal.switchWpn(p, playSound, toast); });
-    if ($('btn-grenade')) $('btn-grenade').addEventListener('touchstart', e => { e.preventDefault(); if (gameState === 'PLAYING') Arsenal.throwGrenade(p, activeGrenades, toast); });
+    $('btn-reload').addEventListener('touchstart', e => { e.preventDefault(); if (gameState === 'PLAYING' && Arsenal) Arsenal.reload(p, playSound, toast); });
+    $('btn-switch').addEventListener('touchstart', e => { e.preventDefault(); if (gameState === 'PLAYING' && Arsenal) Arsenal.switchWpn(p, playSound, toast); });
+    if ($('btn-grenade')) $('btn-grenade').addEventListener('touchstart', e => { e.preventDefault(); if (gameState === 'PLAYING' && Arsenal) Arsenal.throwGrenade(p, activeGrenades, toast); });
     if ($('btn-kick')) $('btn-kick').addEventListener('touchstart', e => { e.preventDefault(); if (gameState === 'PLAYING') kick(); });
     if ($('btn-punch')) $('btn-punch').addEventListener('touchstart', e => { e.preventDefault(); if (gameState === 'PLAYING') punch(); });
     if ($('btn-sprint')) {
@@ -364,8 +383,8 @@ window.addEventListener('DOMContentLoaded', () => {
     function shoot() {
         if (p.shootT > 0 || p.reloadT > 0) return;
         if (p.wpn === 'bat') { p.shootT = 18; playSound('hit'); addShake(6, 5); meleeAttack(2.4, 0.72, 3.0, 140, 0, 'БИТОЙ'); return; }
-        const st = Arsenal.WPN_STATS[p.wpn];
-        if ((p.mags[p.wpn] || 0) <= 0) return Arsenal.reload(p, playSound, toast);
+        const st = Arsenal ? Arsenal.WPN_STATS[p.wpn] : { max: 6, cd: 15, cone: 0.14, dmg: 3.0, auto: false, label: 'РЕВОЛЬВЕР' };
+        if ((p.mags[p.wpn] || 0) <= 0) return Arsenal ? Arsenal.reload(p, playSound, toast) : null;
 
         p.mags[p.wpn]--; p.shootT = st.cd;
         addShake(st.auto ? 7 : 12, st.auto ? 9.5 : 15);
@@ -418,10 +437,10 @@ window.addEventListener('DOMContentLoaded', () => {
             $('btn-retry').classList.remove('hidden'); $('screen-end').classList.remove('hidden'); return;
         }
 
-        if (fireHold && Arsenal.WPN_STATS[p.wpn] && Arsenal.WPN_STATS[p.wpn].auto) shoot();
+        if (fireHold && Arsenal && Arsenal.WPN_STATS[p.wpn] && Arsenal.WPN_STATS[p.wpn].auto) shoot();
         if (dlgTimer > 0 && --dlgTimer <= 0 && $('dialogue-banner')) $('dialogue-banner').classList.add('hidden');
 
-        Arsenal.updateGrenadesAndZones({ p, enemies, activeGrenades, hazardZones, canMove, playSound, addShake, damageEnemy, toast, tick, triggerFlash: () => { flashScreenT = 18; } });
+        if (Arsenal) Arsenal.updateGrenadesAndZones({ p, enemies, activeGrenades, hazardZones, canMove, playSound, addShake, damageEnemy, toast, tick, triggerFlash: () => { flashScreenT = 18; } });
 
         let fwd = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) + (Math.abs(joy.fwd) > 0.15 ? joy.fwd : 0);
         let str = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + (Math.abs(joy.str) > 0.15 ? joy.str : 0);
@@ -551,7 +570,7 @@ window.addEventListener('DOMContentLoaded', () => {
         if ($('hud-stam')) $('hud-stam').textContent = 'ВРАГИ: ' + aliveEnemies + (hasKeycard ? ' • 🔑' : '');
         if ($('hud-grenade')) $('hud-grenade').textContent = 'ГРАН: ' + totalGrenades;
         if (p.wpn === 'bat') $('hud-weapon').textContent = 'БИТА: ∞';
-        else { const st = Arsenal.WPN_STATS[p.wpn]; $('hud-weapon').textContent = st.label + ': ' + (p.mags[p.wpn] || 0) + '/' + st.max + ' (+' + p.ammo + ')'; }
+        else { const st = Arsenal ? Arsenal.WPN_STATS[p.wpn] : { label: 'РЕВОЛЬВЕР', max: 6 }; $('hud-weapon').textContent = st.label + ': ' + (p.mags[p.wpn] || 0) + '/' + st.max + ' (+' + p.ammo + ')'; }
         $('hud-score').textContent = 'ФИШКИ: ' + p.score;
     }
 
