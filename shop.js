@@ -1,7 +1,6 @@
 window.GameArsenal = (function () {
     const SHOP_CATALOG = [
         { id: 'ak47',      type: 'wpn',     name: 'ТОММИ-ГАН / АВТОМАТ',  price: 1000, desc: '30 патр., скорострельный огонь очередями' },
-        { id: 'deagle',    type: 'wpn',     name: 'DESERT EAGLE',         price: 1300, desc: 'Мощный пистолет (7 патр., высокий урон)' },
         { id: 'rifle',     type: 'wpn',     name: 'ВИНТОВКА',             price: 2200, desc: '5 патр., пробивает врагов насквозь' },
         { id: 'sniper',    type: 'wpn',     name: 'СНАЙПЕРСКАЯ ВИНТОВКА', price: 3000, desc: '5 патр., ваншот обычных врагов' },
         { id: 'frag',      type: 'grenade', name: 'ОСКОЛОЧНАЯ ГРАНАТА',   price: 450,  desc: 'Мощный взрыв по площади' },
@@ -12,9 +11,8 @@ window.GameArsenal = (function () {
     ];
 
     const WPN_STATS = {
-        revolver: { max: 6,  cd: 15, cone: 0.14, dmg: 3.0,  auto: false, label: 'РЕВОЛЬВЕР' },
+        deagle:   { max: 7,  cd: 16, cone: 0.14, dmg: 4.0,  auto: false, label: 'DESERT EAGLE' },
         ak47:     { max: 30, cd: 6,  cone: 0.21, dmg: 1.5,  auto: true,  label: 'АВТОМАТ' },
-        deagle:   { max: 7,  cd: 18, cone: 0.13, dmg: 5.0,  auto: false, label: 'DESERT EAGLE' },
         rifle:    { max: 5,  cd: 26, cone: 0.09, dmg: 7.0,  auto: false, label: 'ВИНТОВКА', pierce: true },
         sniper:   { max: 5,  cd: 32, cone: 0.06, dmg: 12.0, auto: false, label: 'СНАЙПЕРКА' }
     };
@@ -89,7 +87,7 @@ window.GameArsenal = (function () {
     }
 
     function updateGrenadesAndZones(ctxObj) {
-        const { p, enemies, activeGrenades, hazardZones, canMove, playSound, addShake, damageEnemy, toast, tick } = ctxObj;
+        const { enemies, activeGrenades, hazardZones, canMove, playSound, addShake, damageEnemy, toast, tick } = ctxObj;
         for (let i = activeGrenades.length - 1; i >= 0; i--) {
             const g = activeGrenades[i];
             if (canMove(g.x + g.vx, g.y, 0.15)) g.x += g.vx; else g.vx *= -0.5;
@@ -131,13 +129,14 @@ window.GameArsenal = (function () {
 
     function switchWpn(p, playSound, toast) {
         const arsenal = p.ownedWpns;
+        if (arsenal.length <= 1) return toast('Купите новое оружие в АРСЕНАЛЕ!');
         p.wpn = arsenal[(arsenal.indexOf(p.wpn) + 1) % arsenal.length];
         playSound('reload');
-        toast(p.wpn === 'bat' ? 'БЕЙСБОЛЬНАЯ БИТА' : WPN_STATS[p.wpn].label);
+        toast(WPN_STATS[p.wpn].label);
     }
 
     function reload(p, playSound, toast) {
-        if (p.wpn === 'bat' || p.reloadT > 0) return;
+        if (p.reloadT > 0) return;
         const st = WPN_STATS[p.wpn];
         const cur = p.mags[p.wpn] || 0, need = st.max - cur;
         if (need <= 0 || p.ammo <= 0) return;
