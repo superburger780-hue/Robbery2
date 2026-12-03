@@ -37,7 +37,7 @@ window.addEventListener('DOMContentLoaded', () => {
             const osc = audioCtx.createOscillator(), gain = audioCtx.createGain(), now = audioCtx.currentTime;
             osc.connect(gain); gain.connect(audioCtx.destination);
             osc.type = type === 'unlock' ? 'triangle' : 'sawtooth';
-            osc.frequency.setValueAtTime(type === 'unlock' ? 440 : (type === 'revolver' ? 130 : 165), now);
+            osc.frequency.setValueAtTime(type === 'unlock' ? 440 : (type === 'revolver' ? 120 : 165), now);
             osc.frequency.exponentialRampToValueAtTime(30, now + 0.18);
             gain.gain.setValueAtTime(0.32, now);
             gain.gain.exponentialRampToValueAtTime(0.01, now + 0.18);
@@ -58,10 +58,10 @@ window.addEventListener('DOMContentLoaded', () => {
     const p = {
         x: 1.5, y: 1.5, dir: 0, fov: Math.PI / 3, spd: 0.062, rot: 0.048,
         hp: 100, stamina: 100, sprinting: false, score: 0, bob: 0,
-        shootT: 0, reloadT: 0, kickT: 0, kickCd: 0, punchT: 0, punchCd: 0,
-        wpn: 'revolver', ownedWpns: ['revolver', 'bat'],
-        mags: { revolver: 6, ak47: 30, deagle: 7, rifle: 5, sniper: 5 },
-        ammo: 48,
+        shootT: 0, reloadT: 0,
+        wpn: 'deagle', ownedWpns: ['deagle'],
+        mags: { deagle: 7, ak47: 30, rifle: 5, sniper: 5 },
+        ammo: 49,
         grenades: { frag: 1, flash: 1, smoke: 0, molotov: 0 },
         curGrenade: 'frag'
     };
@@ -92,21 +92,22 @@ window.addEventListener('DOMContentLoaded', () => {
 
     function save() {
         try {
-            localStorage.setItem('razboy2_casino_v1', JSON.stringify({
+            localStorage.setItem('razboy2_casino_v3', JSON.stringify({
                 ch: chIdx, unl: Math.max(unlocked, chIdx), hp: p.hp, sc: p.score,
                 am: p.ammo, cl: clues, ow: p.ownedWpns, gr: p.grenades
             }));
         } catch (e) {}
     }
-    function load() { try { const raw = localStorage.getItem('razboy2_casino_v1'); return raw ? JSON.parse(raw) : null; } catch (e) { return null; } }
+    function load() { try { const raw = localStorage.getItem('razboy2_casino_v3'); return raw ? JSON.parse(raw) : null; } catch (e) { return null; } }
 
     function syncLoadedState(s) {
         if (!s) return;
         unlocked = Math.max(unlocked, s.unl || 0);
         clues = Array.isArray(s.cl) ? s.cl : [];
         p.score = s.sc || 0;
-        p.ammo = s.am !== undefined ? s.am : 48;
-        p.ownedWpns = Array.isArray(s.ow) && s.ow.length ? s.ow.slice() : ['revolver', 'bat'];
+        p.ammo = s.am !== undefined ? s.am : 49;
+        p.ownedWpns = Array.isArray(s.ow) && s.ow.length ? s.ow.slice() : ['deagle'];
+        if (!p.ownedWpns.includes(p.wpn)) p.wpn = p.ownedWpns[0];
         if (s.gr) p.grenades = Object.assign({ frag: 0, flash: 0, smoke: 0, molotov: 0 }, s.gr);
     }
 
@@ -206,7 +207,7 @@ window.addEventListener('DOMContentLoaded', () => {
         map.forEach(row => row.forEach(cell => { if (cell === 8) switchesTotal++; }));
 
         p.x = c.start.x; p.y = c.start.y; p.dir = c.start.dir;
-        p.stamina = 100; p.sprinting = false; p.shootT = 0; p.reloadT = 0; p.kickT = 0; p.kickCd = 0; p.punchT = 0; p.punchCd = 0;
+        p.stamina = 100; p.sprinting = false; p.shootT = 0; p.reloadT = 0;
         parts = []; drops = []; activeGrenades = []; hazardZones = []; flashScreenT = 0;
 
         timeLeft = CHAPTER_TIME_LIMIT; lastSecondTick = performance.now(); startChapterMusic();
@@ -247,8 +248,8 @@ window.addEventListener('DOMContentLoaded', () => {
     $('btn-new-game').onclick = () => {
         chIdx = 0; unlocked = 0; clues = [];
         Object.assign(p, {
-            hp: 100, stamina: 100, score: 0, wpn: 'revolver', ownedWpns: ['revolver', 'bat'],
-            mags: { revolver: 6, ak47: 30, deagle: 7, rifle: 5, sniper: 5 }, ammo: 48,
+            hp: 100, stamina: 100, score: 0, wpn: 'deagle', ownedWpns: ['deagle'],
+            mags: { deagle: 7, ak47: 30, rifle: 5, sniper: 5 }, ammo: 49,
             grenades: { frag: 1, flash: 1, smoke: 0, molotov: 0 }, curGrenade: 'frag'
         });
         save(); showIntro();
@@ -275,7 +276,7 @@ window.addEventListener('DOMContentLoaded', () => {
     });
     bindTap('btn-close-journal', () => { hideScreens(); $('mobile-controls').classList.remove('hidden'); $('hud-top').classList.remove('hidden'); gameState = 'PLAYING'; lastSecondTick = performance.now(); });
     $('btn-retry').onclick = () => {
-        const s = load(); p.hp = s ? Math.max(85, s.hp) : 100; p.stamina = 100; p.ammo = s ? Math.max(48, s.am) : 48;
+        const s = load(); p.hp = s ? Math.max(85, s.hp) : 100; p.stamina = 100; p.ammo = s ? Math.max(49, s.am) : 49;
         if (Arsenal) Object.keys(Arsenal.WPN_STATS).forEach(k => p.mags[k] = Arsenal.WPN_STATS[k].max);
         launch();
     };
@@ -299,8 +300,6 @@ window.addEventListener('DOMContentLoaded', () => {
         if (e.code === 'KeyG' && Arsenal) Arsenal.throwGrenade(p, activeGrenades, toast);
         if (e.code === 'KeyT' && Arsenal) Arsenal.cycleGrenade(p, toast);
         if (e.code === 'KeyB') openShop();
-        if (e.code === 'KeyE' || e.code === 'KeyF') kick();
-        if (e.code === 'KeyV' || e.code === 'KeyC') punch();
     };
     window.onkeyup = e => { keys[e.code] = false; };
 
@@ -331,43 +330,11 @@ window.addEventListener('DOMContentLoaded', () => {
     $('btn-reload').addEventListener('touchstart', e => { e.preventDefault(); if (gameState === 'PLAYING' && Arsenal) Arsenal.reload(p, playSound, toast); });
     $('btn-switch').addEventListener('touchstart', e => { e.preventDefault(); if (gameState === 'PLAYING' && Arsenal) Arsenal.switchWpn(p, playSound, toast); });
     if ($('btn-grenade')) $('btn-grenade').addEventListener('touchstart', e => { e.preventDefault(); if (gameState === 'PLAYING' && Arsenal) Arsenal.throwGrenade(p, activeGrenades, toast); });
-    if ($('btn-kick')) $('btn-kick').addEventListener('touchstart', e => { e.preventDefault(); if (gameState === 'PLAYING') kick(); });
-    if ($('btn-punch')) $('btn-punch').addEventListener('touchstart', e => { e.preventDefault(); if (gameState === 'PLAYING') punch(); });
     if ($('btn-sprint')) {
         $('btn-sprint').addEventListener('touchstart', e => { e.preventDefault(); touchSprint = true; });
         $('btn-sprint').addEventListener('touchend', e => { e.preventDefault(); touchSprint = false; });
         $('btn-sprint').addEventListener('touchcancel', e => { e.preventDefault(); touchSprint = false; });
     }
-
-    function meleeAttack(range, angleLim, dmg, knockDur, stunDur, label) {
-        let hitAny = false, finishedAny = false;
-        enemies.forEach(e => {
-            if (!e.alive) return;
-            const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy);
-            if (d < range && hasLOS(p.x, p.y, e.x, e.y)) {
-                let a = Math.atan2(dy, dx) - p.dir;
-                while (a < -Math.PI) a += Math.PI * 2; while (a > Math.PI) a -= Math.PI * 2;
-                if (Math.abs(a) < angleLim) {
-                    hitAny = true; e.flash = 7; e.alert = true;
-                    if (e.knockdown > 0) { finishedAny = true; p.score += 250; damageEnemy(e, e.type === 'boss' ? 4.5 : 999); }
-                    else {
-                        const push = e.type === 'boss' ? 0.14 : (e.type === 'chip' ? 0.20 : 0.32);
-                        e.kvx = Math.cos(p.dir) * push; e.kvy = Math.sin(p.dir) * push;
-                        if (knockDur) { e.knockdown = e.type === 'boss' ? 50 : knockDur; e.stun = 0; }
-                        if (stunDur) e.stun = e.type === 'boss' ? 28 : stunDur;
-                        damageEnemy(e, dmg);
-                    }
-                }
-            }
-        });
-        if (hitAny) {
-            hitMarkerT = 12; addShake(finishedAny ? 16 : 11, finishedAny ? 16 : 11); recoilY = finishedAny ? 26 : 16;
-            playSound(finishedAny ? 'unlock' : 'hit'); if (finishedAny) toast('ДОБИВАНИЕ ' + label + '!');
-        }
-    }
-
-    function punch() { if (p.punchCd <= 0) { p.punchT = 16; p.punchCd = 34; playSound('hit'); addShake(6, 5); meleeAttack(2.25, 0.75, 2.0, 150, 0, 'КУЛАКОМ'); } }
-    function kick() { if (p.kickCd <= 0) { p.kickT = 18; p.kickCd = 42; playSound('hit'); addShake(7, 6); meleeAttack(2.25, 0.72, 1.5, 0, 55, 'НОГОЙ'); } }
 
     function damageEnemy(hit, dmg) {
         hit.hp -= dmg;
@@ -382,8 +349,7 @@ window.addEventListener('DOMContentLoaded', () => {
 
     function shoot() {
         if (p.shootT > 0 || p.reloadT > 0) return;
-        if (p.wpn === 'bat') { p.shootT = 18; playSound('hit'); addShake(6, 5); meleeAttack(2.4, 0.72, 3.0, 140, 0, 'БИТОЙ'); return; }
-        const st = Arsenal ? Arsenal.WPN_STATS[p.wpn] : { max: 6, cd: 15, cone: 0.14, dmg: 3.0, auto: false, label: 'РЕВОЛЬВЕР' };
+        const st = Arsenal ? Arsenal.WPN_STATS[p.wpn] : { max: 7, cd: 16, cone: 0.14, dmg: 4.0, auto: false, label: 'DESERT EAGLE' };
         if ((p.mags[p.wpn] || 0) <= 0) return Arsenal ? Arsenal.reload(p, playSound, toast) : null;
 
         p.mags[p.wpn]--; p.shootT = st.cd;
@@ -500,12 +466,30 @@ window.addEventListener('DOMContentLoaded', () => {
             }
         }
 
-        if (p.shootT > 0) p.shootT--; if (p.reloadT > 0) p.reloadT--; if (p.kickT > 0) p.kickT--; if (p.kickCd > 0) p.kickCd--;
-        if (p.punchT > 0) p.punchT--; if (p.punchCd > 0) p.punchCd--; if (dmgFlash > 0) dmgFlash--; if (hitMarkerT > 0) hitMarkerT--;
+        if (p.shootT > 0) p.shootT--; if (p.reloadT > 0) p.reloadT--;
+        if (dmgFlash > 0) dmgFlash--; if (hitMarkerT > 0) hitMarkerT--;
         if (shotFlash > 0) shotFlash--; if (flashScreenT > 0) flashScreenT--;
         if (shakeT > 0) shakeT--; else shakePow = 0;
         recoilY *= 0.72; if (toastTime > 0) toastTime--;
         for (let i = parts.length - 1; i >= 0; i--) { const pt = parts[i]; pt.x += pt.vx; pt.y += pt.vy; if (--pt.life <= 0) parts.splice(i, 1); }
+
+        const mw = map.at(0).length, mh = map.length;
+        const remEnemies = enemies.filter(e => e.alive);
+        remEnemies.forEach(e => {
+            if (e.x < 1.3) e.x = 1.5; if (e.y < 1.3) e.y = 1.5;
+            if (e.x > mw - 1.3) e.x = mw - 1.5; if (e.y > mh - 1.3) e.y = mh - 1.5;
+            if (remEnemies.length <= 2) { e.alert = true; e.stuckT = (e.stuckT || 0) + 1; }
+            if (isSolidTile(getTile(Math.floor(e.x), Math.floor(e.y))) || (remEnemies.length <= 2 && e.stuckT > 180)) {
+                for (let ry = 1; ry < mh - 1; ry++) {
+                    for (let rx = 1; rx < mw - 1; rx++) {
+                        const distToP = Math.hypot(rx + 0.5 - p.x, ry + 0.5 - p.y);
+                        if (getTile(rx, ry) === 0 && distToP > 2.5 && distToP < 7.5) {
+                            e.x = rx + 0.5; e.y = ry + 0.5; e.stuckT = 0; return;
+                        }
+                    }
+                }
+            }
+        });
 
         enemies.forEach(e => {
             if (!e.alive) { if (e.deadT > 0) e.deadT--; return; }
@@ -532,7 +516,7 @@ window.addEventListener('DOMContentLoaded', () => {
             const inSmoke = hazardZones.some(z => z.type === 'smoke' && (Math.hypot(p.x - z.x, p.y - z.y) < 2.4 || Math.hypot(e.x - z.x, e.y - z.y) < 2.4));
             const sees = !inSmoke && d < 11.5 && hasLOS(e.x, e.y, p.x, p.y);
             if (sees) {
-                e.alert = true;
+                e.alert = true; e.stuckT = 0;
                 if (!e.talked && dlgIndex < dlgQueue.length && dlgTimer <= 0) {
                     e.talked = true; showDialogue(dlgQueue.at(dlgIndex).speaker, dlgQueue.at(dlgIndex).text, 220); dlgIndex++;
                 }
@@ -569,8 +553,8 @@ window.addEventListener('DOMContentLoaded', () => {
         $('hud-hp').textContent = 'HP: ' + Math.max(0, p.hp) + '%';
         if ($('hud-stam')) $('hud-stam').textContent = 'ВРАГИ: ' + aliveEnemies + (hasKeycard ? ' • 🔑' : '');
         if ($('hud-grenade')) $('hud-grenade').textContent = 'ГРАН: ' + totalGrenades;
-        if (p.wpn === 'bat') $('hud-weapon').textContent = 'БИТА: ∞';
-        else { const st = Arsenal ? Arsenal.WPN_STATS[p.wpn] : { label: 'РЕВОЛЬВЕР', max: 6 }; $('hud-weapon').textContent = st.label + ': ' + (p.mags[p.wpn] || 0) + '/' + st.max + ' (+' + p.ammo + ')'; }
+        const st = Arsenal ? Arsenal.WPN_STATS[p.wpn] : { label: 'DESERT EAGLE', max: 7 };
+        $('hud-weapon').textContent = st.label + ': ' + (p.mags[p.wpn] || 0) + '/' + st.max + ' (+' + p.ammo + ')';
         $('hud-score').textContent = 'ФИШКИ: ' + p.score;
     }
 
@@ -580,7 +564,7 @@ window.addEventListener('DOMContentLoaded', () => {
         const fin = CHAPTERS.at(chIdx), next = chIdx + 1;
         if (next >= CHAPTERS.length) {
             showScene('ФИНАЛ • БОНУС +' + bonus, fin.title, fin.outroSpeaker, fin.outroText, 'ЗАКРЫТЬ ДЕЛО', () => {
-                gameState = 'END'; hideScreens(); localStorage.removeItem('razboy2_casino_v1');
+                gameState = 'END'; hideScreens(); localStorage.removeItem('razboy2_casino_v3');
                 $('end-title').textContent = 'КАЗИНО «ШЕСТАЯ ГРАНЬ» ПАЛО!';
                 $('end-text').textContent = 'Шестигранный Куб повержен! Улик: ' + clues.length + '/' + CHAPTERS.length + '. Фишки: ' + p.score;
                 $('btn-retry').classList.add('hidden'); $('screen-end').classList.remove('hidden');
