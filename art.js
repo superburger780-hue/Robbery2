@@ -41,6 +41,41 @@ window.GameArt = (function () {
         const c = document.createElement('canvas');
         c.width = 128; c.height = 128;
         const g = c.getContext('2d');
+
+        if (style === 'slot_machine') {
+            g.fillStyle = '#111111';
+            g.fillRect(0, 0, 128, 128);
+            g.fillStyle = '#dcdcdc';
+            g.fillRect(22, 16, 84, 112);
+            g.strokeStyle = '#050505';
+            g.lineWidth = 4;
+            g.strokeRect(22, 16, 84, 112);
+            g.fillStyle = '#141414';
+            g.fillRect(30, 22, 68, 18);
+            g.fillStyle = '#ffffff';
+            g.font = 'bold 11px Courier New';
+            g.textAlign = 'center';
+            g.fillText('JACKPOT', 64, 35);
+            g.fillStyle = '#ffffff';
+            g.fillRect(30, 46, 68, 30);
+            g.strokeRect(30, 46, 68, 30);
+            g.fillStyle = '#050505';
+            g.font = 'bold 18px Courier New';
+            g.fillText('7 7 7', 64, 67);
+            g.fillStyle = '#222222';
+            g.fillRect(30, 84, 68, 12);
+            g.fillRect(38, 104, 52, 16);
+            g.fillStyle = '#888888';
+            g.fillRect(108, 42, 6, 36);
+            g.fillStyle = '#ffffff';
+            g.beginPath();
+            g.arc(111, 38, 7, 0, Math.PI * 2);
+            g.fill();
+            g.stroke();
+            TEX[key] = c;
+            return c;
+        }
+
         g.fillStyle = '#262626'; g.fillRect(0, 0, 128, 128);
         for (let y = 0; y < 128; y += 16) inkLine(g, 0, y, 128, y, 2, '#555');
         for (let x = 0; x < 128; x += 32) inkLine(g, x, 0, x, 128, 2, '#555');
