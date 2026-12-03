@@ -202,7 +202,7 @@ window.addEventListener('DOMContentLoaded', () => {
         if (typeTimer) clearInterval(typeTimer);
         const c = CHAPTERS.at(chIdx);
         if (!c) return toast('ОШИБКА: нет данных главы!');
-        map = c.rawMap.map(r => r.split('').map(ch => ch === 'A' ? 10 : (ch === 'W' ? 11 : (ch === 'E' ? 12 : Number(ch)))));
+        map = c.rawMap.map(r => r.split('').map(ch => ch === 'A' ? 10 : (ch === 'W' ? 11 : (ch === 'E' ? 12 : (ch === 'M' ? 13 : Number(ch))))));
         hasKeycard = false; safeSolved = false; activeSafeCoords = null; switchesTotal = 0; switchesActivated = 0;
         map.forEach(row => row.forEach(cell => { if (cell === 8) switchesTotal++; }));
 
@@ -378,7 +378,7 @@ window.addEventListener('DOMContentLoaded', () => {
 
     const getTile = (x, y) => (map.at(y) ? map.at(y).at(x) : undefined);
     const setTile = (x, y, v) => { if (map.at(y)) map.at(y).splice(x, 1, v); };
-    const isSolidTile = t => t === 1 || t === 6 || t === 10 || t === 11 || t === 12;
+    const isSolidTile = t => t === 1 || t === 6 || t === 10 || t === 11 || t === 12 || t === 13;
 
     function hasLOS(x1, y1, x2, y2) {
         const steps = Math.floor(Math.hypot(x2 - x1, y2 - y1) * 6);
@@ -640,6 +640,9 @@ window.addEventListener('DOMContentLoaded', () => {
             } else if (hitTile === 12 && Art && Art.getWallTex) {
                 const elevTex = Art.getWallTex('vip_elevator', 0);
                 ctx.drawImage(elevTex, Math.min(elevTex.width - 1, Math.max(0, texX)), 0, 1, elevTex.height, x, ceil, 1, wh);
+            } else if (hitTile === 13 && Art && Art.getWallTex) {
+                const slotTex = Art.getWallTex('slot_machine', 0);
+                ctx.drawImage(slotTex, Math.min(slotTex.width - 1, Math.max(0, texX)), 0, 1, slotTex.height, x, ceil, 1, wh);
             } else if (Art && Art.getWallTex) {
                 const wallTex = Art.getWallTex(ch.wallStyle, variant);
                 ctx.drawImage(wallTex, Math.min(wallTex.width - 1, Math.max(0, texX)), 0, 1, wallTex.height, x, ceil, 1, wh);
@@ -696,7 +699,7 @@ window.addEventListener('DOMContentLoaded', () => {
             ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.strokeRect(rX - 2, rY - 2, mw * rScale + 4, mh * rScale + 4);
             for (let my = 0; my < mh; my++) for (let mx = 0; mx < mw; mx++) {
                 const cv = getTile(mx, my);
-                if (isSolidTile(cv) || cv === 9) { ctx.fillStyle = cv === 11 ? '#aaa' : '#555'; ctx.fillRect(rX + mx * rScale, rY + my * rScale, rScale, rScale); }
+                if (isSolidTile(cv) || cv === 9) { ctx.fillStyle = cv === 11 ? '#aaa' : (cv === 13 ? '#ddd' : '#555'); ctx.fillRect(rX + mx * rScale, rY + my * rScale, rScale, rScale); }
                 else if (cv === 2) { ctx.fillStyle = '#fff'; ctx.fillRect(rX + mx * rScale, rY + my * rScale, rScale, rScale); }
             }
             enemies.forEach(e => { if (e.alive) { ctx.fillStyle = (tick % 16 < 8) ? '#fff' : '#666'; ctx.beginPath(); ctx.arc(rX + e.x * rScale, rY + e.y * rScale, 2.6, 0, Math.PI * 2); ctx.fill(); } });
