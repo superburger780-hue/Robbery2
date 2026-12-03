@@ -41,41 +41,6 @@ window.GameArt = (function () {
         const c = document.createElement('canvas');
         c.width = 128; c.height = 128;
         const g = c.getContext('2d');
-
-        if (style === 'slot_machine') {
-            g.fillStyle = '#111111';
-            g.fillRect(0, 0, 128, 128);
-            g.fillStyle = '#dcdcdc';
-            g.fillRect(22, 16, 84, 112);
-            g.strokeStyle = '#050505';
-            g.lineWidth = 4;
-            g.strokeRect(22, 16, 84, 112);
-            g.fillStyle = '#141414';
-            g.fillRect(30, 22, 68, 18);
-            g.fillStyle = '#ffffff';
-            g.font = 'bold 11px Courier New';
-            g.textAlign = 'center';
-            g.fillText('JACKPOT', 64, 35);
-            g.fillStyle = '#ffffff';
-            g.fillRect(30, 46, 68, 30);
-            g.strokeRect(30, 46, 68, 30);
-            g.fillStyle = '#050505';
-            g.font = 'bold 18px Courier New';
-            g.fillText('7 7 7', 64, 67);
-            g.fillStyle = '#222222';
-            g.fillRect(30, 84, 68, 12);
-            g.fillRect(38, 104, 52, 16);
-            g.fillStyle = '#888888';
-            g.fillRect(108, 42, 6, 36);
-            g.fillStyle = '#ffffff';
-            g.beginPath();
-            g.arc(111, 38, 7, 0, Math.PI * 2);
-            g.fill();
-            g.stroke();
-            TEX[key] = c;
-            return c;
-        }
-
         g.fillStyle = '#262626'; g.fillRect(0, 0, 128, 128);
         for (let y = 0; y < 128; y += 16) inkLine(g, 0, y, 128, y, 2, '#555');
         for (let x = 0; x < 128; x += 32) inkLine(g, x, 0, x, 128, 2, '#555');
@@ -96,7 +61,8 @@ window.GameArt = (function () {
         enemy_slot:   'enemy_slot.png',
         enemy_chip:   'enemy_chip.png',
         enemy_sniper: 'enemy_sniper.png',
-        enemy_boss:   'boss_cube.png'
+        enemy_boss:   'boss_cube.png',
+        slot_machine: 'slot_machine.png'
     };
 
     function chromaKeyImage(img) {
@@ -135,6 +101,51 @@ window.GameArt = (function () {
         };
     });
 
+    function drawSlotMachine(ctx, sx, sy, sz, m) {
+        ctx.save();
+        ctx.translate(sx, sy);
+        if (m && m.flash > 0) ctx.filter = 'invert(100%)';
+
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+        ctx.beginPath();
+        ctx.ellipse(0, sz * 0.46, sz * 0.32, sz * 0.08, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (SPRITES.slot_machine) {
+            const sprH = sz * 0.92, sprW = sprH * 0.85;
+            ctx.drawImage(SPRITES.slot_machine, -sprW * 0.5, -sz * 0.44, sprW, sprH);
+            ctx.restore();
+            return;
+        }
+
+        const w = sz * 0.48, h = sz * 0.82, top = -sz * 0.36;
+        ink(ctx, Math.max(2, sz * 0.015));
+
+        ctx.fillStyle = '#888'; ctx.fillRect(w * 0.5, top + h * 0.28, w * 0.14, h * 0.08);
+        ctx.fillStyle = '#cfcfcf'; ctx.fillRect(w * 0.58, top + h * 0.08, w * 0.07, h * 0.25);
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(w * 0.615, top + h * 0.06, w * 0.085, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        ctx.fillStyle = '#222'; ctx.fillRect(-w * 0.46, top + h * 0.58, w * 0.92, h * 0.42); ctx.strokeRect(-w * 0.46, top + h * 0.58, w * 0.92, h * 0.42);
+
+        ctx.fillStyle = '#dcdcdc';
+        ctx.beginPath();
+        ctx.moveTo(-w * 0.5, top + h * 0.58);
+        ctx.lineTo(-w * 0.5, top + h * 0.16);
+        ctx.quadraticCurveTo(-w * 0.5, top, 0, top);
+        ctx.quadraticCurveTo(w * 0.5, top, w * 0.5, top + h * 0.16);
+        ctx.lineTo(w * 0.5, top + h * 0.58);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+
+        ctx.fillStyle = '#111'; ctx.fillRect(-w * 0.34, top + h * 0.09, w * 0.68, h * 0.11);
+        ctx.fillStyle = '#fff'; ctx.font = 'bold ' + Math.max(8, Math.floor(w * 0.17)) + 'px Courier New'; ctx.textAlign = 'center';
+        ctx.fillText(m && m.broken ? 'ERROR' : 'JACKPOT', 0, top + h * 0.17);
+
+        ctx.fillStyle = '#fff'; ctx.fillRect(-w * 0.38, top + h * 0.24, w * 0.76, h * 0.20); ctx.strokeRect(-w * 0.38, top + h * 0.24, w * 0.76, h * 0.20);
+        ctx.fillStyle = '#050505'; ctx.font = 'bold ' + Math.max(10, Math.floor(w * 0.23)) + 'px Courier New';
+        ctx.fillText(m && m.broken ? 'X  X  X' : '7  7  7', 0, top + h * 0.38);
+
+        ctx.restore();
+    }
     function drawCardEnemy(ctx, sx, sy, sz, e) {
         const dead = !e.alive && e.deadT > 0, dp = dead ? (25 - e.deadT) / 25 : 0;
         const knocked = e.alive && e.knockdown > 0;
@@ -316,5 +327,5 @@ window.GameArt = (function () {
         }
     }
 
-    return { getWallTex, drawCardEnemy, drawHeroHands, drawGrenadeEntity, drawHazardZone };
+    return { getWallTex, drawCardEnemy, drawSlotMachine, drawHeroHands, drawGrenadeEntity, drawHazardZone };
 })();
