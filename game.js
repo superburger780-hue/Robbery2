@@ -9,7 +9,6 @@ window.addEventListener('DOMContentLoaded', () => {
     let soundEnabled = true;
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     let audioCtx = null;
-
     const bgMusic = document.getElementById('bg-music');
     let audioUnlocked = false;
 
@@ -56,7 +55,7 @@ window.addEventListener('DOMContentLoaded', () => {
     let hasKeycard = false, switchesTotal = 0, switchesActivated = 0, safeSolved = false, activeSafeCoords = null;
 
     const p = {
-        x: 1.5, y: 1.5, dir: 0, fov: Math.PI / 3, spd: 0.062, rot: 0.048,
+        x: 1.5, y: 1.5, dir: 0, fov: Math.PI / 3, spd: 0.068, rot: 0.048,
         hp: 100, stamina: 100, sprinting: false, score: 0, bob: 0,
         shootT: 0, reloadT: 0,
         wpn: 'deagle', ownedWpns: ['deagle'],
@@ -75,11 +74,7 @@ window.addEventListener('DOMContentLoaded', () => {
         const el = $(id);
         if (!el) return;
         el.onclick = fn;
-        el.addEventListener('touchstart', e => {
-            e.preventDefault();
-            e.stopPropagation();
-            fn();
-        }, { passive: false });
+        el.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); fn(); }, { passive: false });
     }
 
     function showDialogue(speaker, text, duration) {
@@ -99,72 +94,6 @@ window.addEventListener('DOMContentLoaded', () => {
         } catch (e) {}
     }
     function load() { try { const raw = localStorage.getItem('razboy2_casino_v3'); return raw ? JSON.parse(raw) : null; } catch (e) { return null; } }
-
-    function syncLoadedState(s) {
-        if (!s) return;
-        unlocked = Math.max(unlocked, s.unl || 0);
-        clues = Array.isArray(s.cl) ? s.cl : [];
-        p.score = s.sc || 0;
-        p.ammo = s.am !== undefined ? s.am : 49;
-        p.ownedWpns = Array.isArray(s.ow) && s.ow.length ? s.ow.slice() : ['deagle'];
-        if (!p.ownedWpns.includes(p.wpn)) p.wpn = p.ownedWpns[0];
-        if (s.gr) p.grenades = Object.assign({ frag: 0, flash: 0, smoke: 0, molotov: 0 }, s.gr);
-    }
-
-    function updateMenu() {
-        if (CHAPTERS.length === 0) {
-            if ($('save-status')) $('save-status').textContent = 'ОШИБКА: ФАЙЛ data.js НЕ ЗАГРУЖЕН!';
-            return;
-        }
-        const s = load();
-        if (s) {
-            syncLoadedState(s);
-            if ($('btn-continue')) $('btn-continue').disabled = false;
-            if ($('save-status')) $('save-status').textContent = 'ЭТАЖ ' + (s.ch + 1) + '/' + CHAPTERS.length + ' • ФИШКИ: ' + s.sc;
-        } else {
-            if ($('btn-continue')) $('btn-continue').disabled = true;
-            if ($('save-status')) $('save-status').textContent = 'КАЗИНО «ШЕСТАЯ ГРАНЬ» • ' + CHAPTERS.length + ' ГЛАВ';
-        }
-    }
-
-    function hideScreens() {
-        document.querySelectorAll('.overlay-screen').forEach(el => el.classList.add('hidden'));
-        if ($('mobile-controls')) $('mobile-controls').classList.add('hidden');
-        if ($('hud-top')) $('hud-top').classList.add('hidden');
-        if ($('dialogue-banner')) $('dialogue-banner').classList.add('hidden');
-        if ($('safe-modal')) { $('safe-modal').classList.add('hidden'); $('safe-modal').style.display = 'none'; }
-    }
-
-    function openMenu() {
-        if (typeTimer) clearInterval(typeTimer);
-        stopMusic(); gameState = 'MENU'; hideScreens(); updateMenu();
-        if ($('screen-menu')) $('screen-menu').classList.remove('hidden');
-    }
-
-    function openShop() {
-        if (!Arsenal) return toast('ОШИБКА: shop.js не загружен!');
-        prevGameState = gameState; gameState = 'SHOP'; fireHold = false;
-        Arsenal.renderShop({ p, $, playSound, save, updateMenu });
-        if ($('shop-modal')) $('shop-modal').classList.remove('hidden');
-    }
-
-    bindTap('btn-shop', openShop);
-    bindTap('btn-menu-shop', openShop);
-    bindTap('btn-scene-shop', openShop);
-    bindTap('btn-close-shop', () => {
-        if ($('shop-modal')) $('shop-modal').classList.add('hidden');
-        gameState = prevGameState; lastSecondTick = performance.now();
-    });
-    function save() {
-        try {
-            localStorage.setItem('razboy2_casino_v3', JSON.stringify({
-                ch: chIdx, unl: Math.max(unlocked, chIdx), hp: p.hp, sc: p.score,
-                am: p.ammo, cl: clues, ow: p.ownedWpns, gr: p.grenades
-            }));
-        } catch (e) {}
-    }
-    function load() { try { const raw = localStorage.getItem('razboy2_casino_v3'); return raw ? JSON.parse(raw) : null; } catch (e) { return null; } }
-
     function syncLoadedState(s) {
         if (!s) return;
         unlocked = Math.max(unlocked, s.unl || 0);
@@ -252,6 +181,7 @@ window.addEventListener('DOMContentLoaded', () => {
         const c = CHAPTERS.at(chIdx);
         if (c) showScene('КАЗИНО «ШЕСТАЯ ГРАНЬ» • 3:51', c.title, c.introSpeaker, c.introText, 'ВОЙТИ В ЗАЛ', launch);
     }
+
     function createEnemy(e, initialCd) {
         const baseCd = e.type === 'boss' ? 36 : (e.type === 'sniper' ? 66 : (e.type === 'chip' ? 58 : 48));
         return {
@@ -290,7 +220,6 @@ window.addEventListener('DOMContentLoaded', () => {
         if (dlgQueue.length > 0) { showDialogue(dlgQueue.at(0).speaker, dlgQueue.at(0).text, 240); dlgIndex = 1; }
         else toast(c.objectiveHint || 'Зачистите зал под взглядом Куба!');
     }
-
     function openSafeModal(sx, sy) {
         activeSafeCoords = { x: sx, y: sy }; gameState = 'SAFE'; fireHold = false;
         const c = CHAPTERS.at(chIdx);
@@ -360,6 +289,7 @@ window.addEventListener('DOMContentLoaded', () => {
         if (!soundEnabled) stopMusic(); else if (gameState === 'PLAYING' && bgMusic) bgMusic.play().catch(() => {});
         e.currentTarget.innerHTML = '<span>⚃</span> ' + (soundEnabled ? 'ЗВУК: ВКЛ' : 'ЗВУК: ВЫКЛ');
     };
+
     const keys = {}; let touchSprint = false;
     window.onkeydown = e => {
         keys[e.code] = true;
@@ -405,7 +335,6 @@ window.addEventListener('DOMContentLoaded', () => {
         $('btn-sprint').addEventListener('touchend', e => { e.preventDefault(); touchSprint = false; });
         $('btn-sprint').addEventListener('touchcancel', e => { e.preventDefault(); touchSprint = false; });
     }
-
     function damageEnemy(hit, dmg) {
         hit.hp -= dmg;
         for (let i = 0; i < 8; i++) parts.push({ x: W / 2 + (Math.random() - 0.5) * 48, y: H / 2 + (Math.random() - 0.5) * 48, vx: (Math.random() - 0.5) * 9, vy: (Math.random() - 0.5) * 9 - 2, life: 20 });
@@ -460,9 +389,10 @@ window.addEventListener('DOMContentLoaded', () => {
             });
         }
     }
+
     const getTile = (x, y) => (map.at(y) ? map.at(y).at(x) : undefined);
     const setTile = (x, y, v) => { if (map.at(y)) map.at(y).splice(x, 1, v); };
-    const isSolidTile = t => t === 1 || t === 6 || t === 10 || t === 11 || t === 12 || t === 13;
+    const isSolidTile = t => t === 1 || t === 6 || t === 10 || t === 11 || t === 12;
     const isWallRayTile = t => t === 1 || t === 6 || t === 10 || t === 11 || t === 12;
 
     function hasLOS(x1, y1, x2, y2) {
@@ -492,7 +422,6 @@ window.addEventListener('DOMContentLoaded', () => {
         if (dlgTimer > 0 && --dlgTimer <= 0 && $('dialogue-banner')) $('dialogue-banner').classList.add('hidden');
 
         if (Arsenal) Arsenal.updateGrenadesAndZones({ p, enemies, activeGrenades, hazardZones, canMove, playSound, addShake, damageEnemy, toast, tick, triggerFlash: () => { flashScreenT = 18; } });
-
         let fwd = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) + (Math.abs(joy.fwd) > 0.15 ? joy.fwd : 0);
         let str = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + (Math.abs(joy.str) > 0.15 ? joy.str : 0);
         if (keys.ArrowLeft) p.dir -= p.rot; if (keys.ArrowRight) p.dir += p.rot;
@@ -600,14 +529,14 @@ window.addEventListener('DOMContentLoaded', () => {
 
             const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy);
             const inSmoke = hazardZones.some(z => z.type === 'smoke' && (Math.hypot(p.x - z.x, p.y - z.y) < 2.4 || Math.hypot(e.x - z.x, e.y - z.y) < 2.4));
-            const sees = !inSmoke && d < 11.5 && hasLOS(e.x, e.y, p.x, p.y);
+            const sees = !inSmoke && d < 16 && hasLOS(e.x, e.y, p.x, p.y);
             if (sees) {
                 e.alert = true; e.stuckT = 0;
                 if (!e.talked && dlgIndex < dlgQueue.length && dlgTimer <= 0) {
                     e.talked = true; showDialogue(dlgQueue.at(dlgIndex).speaker, dlgQueue.at(dlgIndex).text, 220); dlgIndex++;
                 }
             }
-            if (e.alert && d < 25) {
+            if (e.alert && d < 35) {
                 const spd = e.type === 'boss' ? 0.032 : (e.type === 'chip' ? 0.030 : 0.025);
                 let vx = 0, vy = 0;
                 if (!sees || d > 2.8) { vx += (dx / d) * spd; vy += (dy / d) * spd; }
@@ -619,7 +548,7 @@ window.addEventListener('DOMContentLoaded', () => {
                 if (sees && --e.cd <= 0) {
                     e.cd = e.type === 'boss' ? 34 : (e.type === 'slot' ? 42 : 54);
                     playSound('revolver');
-                    if (Math.random() < Math.max(0.40, 0.88 - d * 0.042)) {
+                    if (Math.random() < Math.max(0.40, 0.88 - d * 0.032)) {
                         p.hp -= e.type === 'boss' ? 20 : (e.type === 'chip' ? 16 : 13);
                         dmgFlash = 14; addShake(14, 15); recoilY = -18; playSound('hit');
                         if (p.hp <= 0) {
@@ -696,10 +625,10 @@ window.addEventListener('DOMContentLoaded', () => {
         for (let x = 0; x < W; x++) {
             const ra = (p.dir - p.fov / 2) + (x / W) * p.fov, ex = Math.cos(ra), ey = Math.sin(ra);
             let d = 0, hit = false, hitTile = 1, texX = 0, variant = 0, cKey = '';
-            while (!hit && d < 18) {
-                d += 0.035; const tx = Math.floor(p.x + ex * d), ty = Math.floor(p.y + ey * d);
+            while (!hit && d < 32) {
+                d += 0.04; const tx = Math.floor(p.x + ex * d), ty = Math.floor(p.y + ey * d);
                 const tVal = getTile(tx, ty);
-                if (tVal === undefined) { hit = true; d = 18; }
+                if (tVal === undefined) { hit = true; d = 32; }
                 else if (isWallRayTile(tVal) || tVal === 9) {
                     hit = true; hitTile = tVal;
                     const hx = p.x + ex * d, hy = p.y + ey * d;
@@ -709,7 +638,9 @@ window.addEventListener('DOMContentLoaded', () => {
                 }
             }
             const cd = d * Math.cos(ra - p.dir); zBuf.splice(x, 1, cd);
-            const wh = H / cd, floorY = (H + wh) / 2, ceil = floorY - wh;
+            const floorY = H / 2 + (H * 0.5) / cd;
+            const wh = (H * 1.45) / cd;
+            const ceil = floorY - wh;
 
             if (hitTile === 6) {
                 ctx.fillStyle = '#111'; ctx.fillRect(x, ceil, 1, wh);
@@ -718,7 +649,7 @@ window.addEventListener('DOMContentLoaded', () => {
                 ctx.fillStyle = (texX % 32 < 16) ? '#222' : '#ddd'; ctx.fillRect(x, ceil, 1, wh);
             } else if (hitTile === 9) {
                 ctx.fillStyle = '#0d0d0d'; ctx.fillRect(x, ceil, 1, wh);
-                if (texX > 36 && texX < 92) { ctx.fillStyle = '#fff'; ctx.fillRect(x, floorY - wh * 0.72, 1, wh * 0.44); }
+                if (texX > 36 && texX < 92) { ctx.fillStyle = '#fff'; ctx.fillRect(x, floorY - wh * 0.55, 1, wh * 0.35); }
             } else if (hitTile === 11 && Art && Art.getWallTex) {
                 const winTex = Art.getWallTex('vip_window', 0);
                 ctx.drawImage(winTex, Math.min(winTex.width - 1, Math.max(0, texX)), 0, 1, winTex.height, x, ceil, 1, wh);
@@ -729,7 +660,7 @@ window.addEventListener('DOMContentLoaded', () => {
                 const wallTex = Art.getWallTex(ch.wallStyle, variant);
                 ctx.drawImage(wallTex, Math.min(wallTex.width - 1, Math.max(0, texX)), 0, 1, wallTex.height, x, ceil, 1, wh);
             }
-            ctx.fillStyle = 'rgba(0,0,0,' + Math.min(0.82, cd * 0.05) + ')'; ctx.fillRect(x, ceil, 1, wh);
+            ctx.fillStyle = 'rgba(0,0,0,' + Math.min(0.84, cd * 0.032) + ')'; ctx.fillRect(x, ceil, 1, wh);
             if (cKey !== prevKey && x > 0) { ctx.fillStyle = '#050505'; ctx.fillRect(x - 1, ceil, 3, wh); }
             prevKey = cKey;
         }
@@ -777,16 +708,16 @@ window.addEventListener('DOMContentLoaded', () => {
         ctx.restore();
 
         if (map.length > 0) {
-            const rScale = 6, rX = 14, rY = 46, mw = map.at(0).length, mh = map.length;
+            const rScale = 4, rX = 14, rY = 46, mw = map.at(0).length, mh = map.length;
             ctx.fillStyle = 'rgba(5,5,5,0.82)'; ctx.fillRect(rX - 2, rY - 2, mw * rScale + 4, mh * rScale + 4);
             ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.strokeRect(rX - 2, rY - 2, mw * rScale + 4, mh * rScale + 4);
             for (let my = 0; my < mh; my++) for (let mx = 0; mx < mw; mx++) {
                 const cv = getTile(mx, my);
-                if (isSolidTile(cv) || cv === 9) { ctx.fillStyle = cv === 11 ? '#aaa' : (cv === 13 ? '#ddd' : '#555'); ctx.fillRect(rX + mx * rScale, rY + my * rScale, rScale, rScale); }
+                if (isSolidTile(cv) || cv === 9) { ctx.fillStyle = cv === 11 ? '#aaa' : '#555'; ctx.fillRect(rX + mx * rScale, rY + my * rScale, rScale, rScale); }
                 else if (cv === 2) { ctx.fillStyle = '#fff'; ctx.fillRect(rX + mx * rScale, rY + my * rScale, rScale, rScale); }
             }
-            enemies.forEach(e => { if (e.alive) { ctx.fillStyle = (tick % 16 < 8) ? '#fff' : '#666'; ctx.beginPath(); ctx.arc(rX + e.x * rScale, rY + e.y * rScale, 2.6, 0, Math.PI * 2); ctx.fill(); } });
-            ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(rX + p.x * rScale, rY + p.y * rScale, 3, 0, Math.PI * 2); ctx.fill();
+            enemies.forEach(e => { if (e.alive) { ctx.fillStyle = (tick % 16 < 8) ? '#fff' : '#666'; ctx.beginPath(); ctx.arc(rX + e.x * rScale, rY + e.y * rScale, 2.2, 0, Math.PI * 2); ctx.fill(); } });
+            ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(rX + p.x * rScale, rY + p.y * rScale, 2.5, 0, Math.PI * 2); ctx.fill();
         }
 
         if (toastTime > 0) {
