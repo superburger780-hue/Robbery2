@@ -733,3 +733,69 @@ window.addEventListener('DOMContentLoaded', () => {
             if (cKey !== prevKey && x > 0) { ctx.fillStyle = '#050505'; ctx.fillRect(x - 1, ceil, 3, wh); }
             prevKey = cKey;
         }
+        const sp = [];
+        enemies.forEach(e => { if (e.alive || e.deadT > 0) sp.push({ t: 'e', o: e, x: e.x, y: e.y }); });
+        slotMachines.forEach(m => sp.push({ t: 'm', o: m, x: m.x, y: m.y }));
+        drops.forEach(dr => sp.push({ t: 'i', it: dr.type, x: dr.x, y: dr.y }));
+        activeGrenades.forEach(gr => sp.push({ t: 'g', o: gr, x: gr.x, y: gr.y }));
+        hazardZones.forEach(hz => sp.push({ t: 'z', o: hz, x: hz.x, y: hz.y }));
+        for (let y = 0; y < map.length; y++) for (let x = 0; x < map.at(y).length; x++) {
+            const v = getTile(x, y); if ((v >= 2 && v <= 5) || v === 7 || v === 8) sp.push({ t: 'i', it: v, x: x + 0.5, y: y + 0.5 });
+        }
+        sp.forEach(s => s.d = Math.hypot(s.x - p.x, s.y - p.y));
+        sp.sort((a, b) => b.d - a.d);
+
+        sp.forEach(s => {
+            let a = Math.atan2(s.y - p.y, s.x - p.x) - p.dir;
+            while (a < -Math.PI) a += Math.PI * 2; while (a > Math.PI) a -= Math.PI * 2;
+            if (Math.abs(a) < p.fov * 0.75) {
+                const sx = (0.5 + a / p.fov) * W, col = Math.floor(sx);
+                if (col >= 0 && col < W && zBuf.at(col) > s.d) {
+                    if (s.t === 'e' && Art && Art.drawCardEnemy) Art.drawCardEnemy(ctx, sx, H / 2, H / s.d, s.o);
+                    else if (s.t === 'm' && Art && Art.drawSlotMachine) Art.drawSlotMachine(ctx, sx, H / 2, H / s.d, s.o);
+                    else if (s.t === 'g' && Art && Art.drawGrenadeEntity) Art.drawGrenadeEntity(ctx, sx, H / 2, H / s.d, s.o, tick);
+                    else if (s.t === 'z' && Art && Art.drawHazardZone) Art.drawHazardZone(ctx, sx, H / 2, H / s.d, s.o, tick);
+                    else if (s.t === 'i') drawItem(sx, H / 2, H / s.d, s.it);
+                }
+            }
+        });
+
+        ctx.fillStyle = '#fff'; parts.forEach(pt => ctx.fillRect(pt.x, pt.y, 4, 4));
+        const spread = 5 + recoilY * 0.65;
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = hitMarkerT > 0 ? 3 : 2;
+        ctx.beginPath();
+        ctx.moveTo(W / 2 - spread - 7, H / 2); ctx.lineTo(W / 2 - spread, H / 2);
+        ctx.moveTo(W / 2 + spread, H / 2); ctx.lineTo(W / 2 + spread + 7, H / 2);
+        ctx.moveTo(W / 2, H / 2 - spread - 7); ctx.lineTo(W / 2, H / 2 - spread);
+        ctx.moveTo(W / 2, H / 2 + spread); ctx.lineTo(W / 2, H / 2 + spread + 7);
+        ctx.stroke();
+
+        if (Art && Art.drawHeroHands) Art.drawHeroHands(ctx, W, H, p);
+        if (shotFlash > 0) { ctx.fillStyle = 'rgba(255,255,255,' + (shotFlash * 0.045) + ')'; ctx.fillRect(0, 0, W, H); }
+        if (flashScreenT > 0) { ctx.fillStyle = 'rgba(255,255,255,' + Math.min(0.92, flashScreenT * 0.06) + ')'; ctx.fillRect(0, 0, W, H); }
+        if (dmgFlash > 0) { ctx.fillStyle = 'rgba(255,255,255,' + (dmgFlash * 0.055) + ')'; ctx.fillRect(0, 0, W, H); }
+        ctx.restore();
+
+        if (map.length > 0) {
+            const rScale = 6, rX = 14, rY = 46, mw = map.at(0).length, mh = map.length;
+            ctx.fillStyle = 'rgba(5,5,5,0.82)'; ctx.fillRect(rX - 2, rY - 2, mw * rScale + 4, mh * rScale + 4);
+            ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.strokeRect(rX - 2, rY - 2, mw * rScale + 4, mh * rScale + 4);
+            for (let my = 0; my < mh; my++) for (let mx = 0; mx < mw; mx++) {
+                const cv = getTile(mx, my);
+                if (isSolidTile(cv) || cv === 9) { ctx.fillStyle = cv === 11 ? '#aaa' : (cv === 13 ? '#ddd' : '#555'); ctx.fillRect(rX + mx * rScale, rY + my * rScale, rScale, rScale); }
+                else if (cv === 2) { ctx.fillStyle = '#fff'; ctx.fillRect(rX + mx * rScale, rY + my * rScale, rScale, rScale); }
+            }
+            enemies.forEach(e => { if (e.alive) { ctx.fillStyle = (tick % 16 < 8) ? '#fff' : '#666'; ctx.beginPath(); ctx.arc(rX + e.x * rScale, rY + e.y * rScale, 2.6, 0, Math.PI * 2); ctx.fill(); } });
+            ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(rX + p.x * rScale, rY + p.y * rScale, 3, 0, Math.PI * 2); ctx.fill();
+        }
+
+        if (toastTime > 0) {
+            ctx.fillStyle = 'rgba(5,5,5,0.9)'; ctx.fillRect(W / 2 - 235, 48, 470, 28);
+            ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.strokeRect(W / 2 - 235, 48, 470, 28);
+            ctx.fillStyle = '#fff'; ctx.font = 'bold 12px "Courier New"'; ctx.textAlign = 'center'; ctx.fillText(toastMsg, W / 2, 66); ctx.textAlign = 'left';
+        }
+    }
+
+    const loop = () => { if (gameState === 'SCENE') renderSceneAnim(); update(); render(); requestAnimationFrame(loop); };
+    updateMenu(); loop();
+});
